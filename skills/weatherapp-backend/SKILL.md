@@ -20,6 +20,8 @@ description: >
 ## Dev Commands
 
 ```sh
+python3 -m venv backend/venv
+source backend/venv/bin/activate
 pip install -r backend/requirements.txt
 uvicorn backend.main:app --reload          # port 8000
 pytest backend/tests/test_<name>.py -v     # single test

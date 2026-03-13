@@ -21,6 +21,8 @@ description: >
 
 ```sh
 # Backend
+python3 -m venv backend/venv
+source backend/venv/bin/activate
 pip install -r backend/requirements.txt    # includes pytest, httpx
 pytest backend/tests/test_<name>.py -v     # single test file
 pytest backend/                            # all backend tests

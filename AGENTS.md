@@ -13,7 +13,11 @@ The project is in early stage: backend endpoints are stubs and the frontend rend
 ### Backend (Python / FastAPI)
 
 ```sh
-# Install dependencies (from repo root)
+# Create & activate a virtual environment (from repo root)
+python3 -m venv backend/venv
+source backend/venv/bin/activate
+
+# Install dependencies
 pip install -r backend/requirements.txt
 
 # Run the dev server (port 8000)
