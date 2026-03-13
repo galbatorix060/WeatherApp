@@ -1,44 +1,123 @@
 import { useState } from "react";
 import { api } from "./api";
+import WeatherCard from "./components/WeatherCard";
+import ConfidenceBadge from "./components/ConfidenceBadge";
+import ProviderTable from "./components/ProviderTable";
+import HistoricalAccuracy from "./components/HistoricalAccuracy";
+import LoadingSpinner from "./components/LoadingSpinner";
+import ErrorMessage from "./components/ErrorMessage";
+
+const pageStyles = {
+  main: {
+    fontFamily:
+      '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif',
+    maxWidth: 680,
+    margin: "0 auto",
+    padding: "2rem 1rem 4rem",
+    background: "#f9fafb",
+    minHeight: "100vh",
+  },
+  title: {
+    fontSize: "1.75rem",
+    fontWeight: 700,
+    color: "#1e293b",
+    margin: "0 0 1.25rem",
+  },
+  form: {
+    display: "flex",
+    gap: "0.5rem",
+  },
+  input: {
+    flex: 1,
+    padding: "0.6rem 0.75rem",
+    border: "1px solid #cbd5e1",
+    borderRadius: 8,
+    fontSize: "1rem",
+    outline: "none",
+  },
+  button: {
+    padding: "0.6rem 1.25rem",
+    background: "#4f46e5",
+    color: "#fff",
+    border: "none",
+    borderRadius: 8,
+    fontSize: "1rem",
+    fontWeight: 500,
+    cursor: "pointer",
+  },
+};
 
 export default function App() {
   const [location, setLocation] = useState("");
-  const [forecast, setForecast] = useState(null);
+  const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
+
+  const [forecastData, setForecastData] = useState(null);
+  const [confidenceScore, setConfidenceScore] = useState(null);
+  const [providers, setProviders] = useState(null);
 
   async function handleSearch(e) {
     e.preventDefault();
+    const query = location.trim();
+    if (!query) return;
+
     setError(null);
+    setLoading(true);
+    setForecastData(null);
+    setConfidenceScore(null);
+    setProviders(null);
+
     try {
-      const data = await api.getForecast(location);
-      setForecast(data);
+      const [forecast, confidence, providerList] = await Promise.all([
+        api.getForecast(query),
+        api.getConfidenceScore(query).catch(() => null),
+        api.getProviders().catch(() => null),
+      ]);
+
+      setForecastData(forecast);
+      setConfidenceScore(confidence?.confidence_score ?? null);
+      setProviders(providerList?.providers ?? null);
     } catch (err) {
-      setError(err.message);
+      setError(err.message || "Failed to fetch forecast. Please try again.");
+    } finally {
+      setLoading(false);
     }
   }
 
   return (
-    <main style={{ fontFamily: "sans-serif", maxWidth: 600, margin: "2rem auto", padding: "0 1rem" }}>
-      <h1>WeatherApp</h1>
-      <form onSubmit={handleSearch} style={{ display: "flex", gap: "0.5rem" }}>
+    <main style={pageStyles.main}>
+      <h1 style={pageStyles.title}>WeatherApp</h1>
+
+      <form onSubmit={handleSearch} style={pageStyles.form}>
         <input
           type="text"
           placeholder="Enter location…"
           value={location}
           onChange={(e) => setLocation(e.target.value)}
-          style={{ flex: 1, padding: "0.5rem" }}
+          style={pageStyles.input}
+          disabled={loading}
         />
-        <button type="submit" style={{ padding: "0.5rem 1rem" }}>
-          Search
+        <button type="submit" style={pageStyles.button} disabled={loading}>
+          {loading ? "Searching…" : "Search"}
         </button>
       </form>
 
-      {error && <p style={{ color: "red" }}>{error}</p>}
-      {forecast && (
-        <pre style={{ background: "#f4f4f4", padding: "1rem", marginTop: "1rem" }}>
-          {JSON.stringify(forecast, null, 2)}
-        </pre>
+      <ErrorMessage message={error} />
+
+      {loading && <LoadingSpinner message="Fetching weather data…" />}
+
+      {forecastData && !loading && (
+        <>
+          <WeatherCard
+            location={forecastData.location}
+            forecast={forecastData.forecast}
+          />
+          <ConfidenceBadge score={confidenceScore} />
+          <ProviderTable providers={providers} />
+        </>
       )}
+
+      <HistoricalAccuracy />
     </main>
   );
 }
